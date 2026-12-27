@@ -1,0 +1,214 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // -----------------------------------------------------------------------
+    // Global Safety Net (Default-Deny)
+    // -----------------------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Shared Hardened Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 3
+        && email.size() <= 254
+        && email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    // -----------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap)
+    // -----------------------------------------------------------------------
+    function isValidProfileCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'username', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'username', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidEmail(data.email)
+        && data.username is string
+        && data.username.size() >= 1
+        && data.username.size() <= 64
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProfileUpdate(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'username', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'username', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && isValidEmail(data.email)
+        && data.username is string
+        && data.username.size() >= 1
+        && data.username.size() <= 64
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProjectCreate(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'description',
+          'fileCount', 'totalPlainBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description',
+          'fileCount', 'totalPlainBytes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 64
+        && data.description is string
+        && data.description.size() <= 140
+        && data.fileCount is number
+        && data.fileCount >= 0
+        && data.fileCount <= 100000
+        && data.totalPlainBytes is number
+        && data.totalPlainBytes >= 0
+        && data.totalPlainBytes <= 100000000000
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidProjectUpdate(data, userId, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'description',
+          'fileCount', 'totalPlainBytes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description',
+          'fileCount', 'totalPlainBytes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.id == projectId
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 64
+        && data.description is string
+        && data.description.size() <= 140
+        && data.fileCount is number
+        && data.fileCount >= 0
+        && data.fileCount <= 100000
+        && data.totalPlainBytes is number
+        && data.totalPlainBytes >= 0
+        && data.totalPlainBytes <= 100000000000
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSecurityCreate(data, userId) {
+      return data.keys().hasAll(['uid', 'twoFactorEnabled', 'totpKeyHash', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'twoFactorEnabled', 'totpKeyHash', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.uid == userId
+        && data.twoFactorEnabled == true
+        && data.totpKeyHash is string
+        && data.totpKeyHash.size() == 64
+        && data.totpKeyHash.matches('^[a-f0-9]{64}$')
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    // -----------------------------------------------------------------------
+    // Split Private User Profile (PII Isolation — Pillar 6)
+    // -----------------------------------------------------------------------
+    match /users/{userId}/private/profile {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidProfileCreate(incoming(), userId);
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidProfileUpdate(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['username', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['email', 'username', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(userId) && isOwner(userId);
+    }
+
+    // -----------------------------------------------------------------------
+    // Immutable-Once-Enabled 2FA Lock (Prevents New-Device Re-enrollment Bypass)
+    // -----------------------------------------------------------------------
+    match /users/{userId}/private/security {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidSecurityCreate(incoming(), userId);
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Owner-Only Project Metadata Summaries
+    // -----------------------------------------------------------------------
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isValidId(userId) && isValidId(projectId) && isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(projectId)
+        && isOwner(userId)
+        && isValidProjectCreate(incoming(), userId, projectId);
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(projectId)
+        && isOwner(userId)
+        && isValidProjectUpdate(incoming(), userId, projectId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'fileCount', 'totalPlainBytes', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(projectId)
+        && isOwner(userId);
+    }
+  }
+}

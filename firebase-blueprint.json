@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserPrivateProfile": {
+      "title": "User Private Profile",
+      "description": "Private account record for an authenticated OTen user, isolated under the private subcollection to protect PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified email address of the account owner.",
+          "maxLength": 254,
+          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+        },
+        "username": {
+          "type": "string",
+          "description": "Display username shown in OTen.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "username", "createdAt", "updatedAt"]
+    },
+    "ProjectMetadata": {
+      "title": "Project Metadata",
+      "description": "Compact encrypted vault project summary synced to Firestore (actual encrypted file blobs stay in local IndexedDB).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Project vault identifier.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the project owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Project folder display name.",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional project description.",
+          "maxLength": 140
+        },
+        "fileCount": {
+          "type": "number",
+          "description": "Count of encrypted files currently stored inside this project."
+        },
+        "totalPlainBytes": {
+          "type": "number",
+          "description": "Total plaintext size in bytes across stored files."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when project metadata was first synced."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when project metadata was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "fileCount",
+        "totalPlainBytes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserSecurityState": {
+      "title": "User Security State",
+      "description": "Immutable-once-enabled 2FA lock storing only the SHA-256 hash of the TOTP setup key (never the raw secret).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "twoFactorEnabled": {
+          "type": "boolean",
+          "description": "Locked true once TOTP 2FA has been enrolled."
+        },
+        "totpKeyHash": {
+          "type": "string",
+          "description": "Lowercase 64-char SHA-256 hex digest of the TOTP Base32 setup key.",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when 2FA lock was recorded."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the security record."
+        }
+      },
+      "required": ["uid", "twoFactorEnabled", "totpKeyHash", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/private/profile": {
+      "schema": { "$ref": "#/entities/UserPrivateProfile" },
+      "description": "Owner-only private profile document storing email and username."
+    },
+    "/users/{userId}/private/security": {
+      "schema": { "$ref": "#/entities/UserSecurityState" },
+      "description": "Owner-only immutable 2FA enforcement lock (prevents re-enrollment bypass on new devices)."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/ProjectMetadata" },
+      "description": "Owner-only collection of encrypted project vault summaries."
+    }
+  }
+}

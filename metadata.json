@@ -1,0 +1,6 @@
+{
+  "name": "OTen — Private Security Core",
+  "description": "Offline-first, terminal-only Windows security core designed in modern C++20 with authenticated encryption, encrypted project vaults, integrity checking, backups, recovery, and tamper-evident audit logging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
