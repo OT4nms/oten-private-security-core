@@ -29,14 +29,21 @@
 
 ## How It Works
 
-1. **Launch from Terminal (`oten`)** — Typing `oten` in Windows Terminal or CMD opens the standalone native `OTen.exe` application directly (registered in user-scope `PATH`, no admin rights needed).
-2. **Mandatory 2FA Gate (TOTP)** — Before unlocking the vault, you verify with your 6-digit RFC 6238 Authenticator code (Google Authenticator, Microsoft Authenticator, Authy) or an offline recovery code.
-3. **Zero-Knowledge Local Encryption** — Every project, file, password, note, and backup is encrypted locally on your device before being written to disk. Decrypted data only exists in volatile memory while unlocked.
-4. **Memory Wipe on Lock &amp; Exit** — Sensitive buffers are held in RAII `SecureBuffer` objects and wiped with `sodium_memzero` when you lock the vault or close the app.
-5. **Integrity &amp; Tamper Detection** — SHA-256 baseline verification and read-time AEAD authentication detect modified or corrupted ciphertexts immediately and halt decryption.
+An offline-first Windows desktop security vault built with C++20, Qt 6, libsodium (`Argon2id` + `XChaCha20-Poly1305`), and encrypted local SQLite storage.
 
----
+## Quick Start (Recommended)
+1. Download the latest `OTen-Windows-x64.zip` from **Releases**.
+2. Extract the folder anywhere on your PC.
+3. Run `OTen.exe` (or add the folder to your Windows `PATH` and type `oten` in Terminal).
+4. On first launch, create your own **Master Passphrase** (10+ characters). Everything stays 100% offline on your device.
 
+## Build from Source (Windows)
+Requirements: Visual Studio 2022 Build Tools (C++ workload), CMake, Qt 6 (MSVC 2022 64-bit at `C:\Qt`), and `vcpkg` (`VCPKG_ROOT` set).
+
+```powershell
+git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git C:\oten-cpp
+cd C:\oten-cpp
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_oten_windows.ps1
 ## Key Features
 
 - **Native Windows Security Core (`oten-cpp/`)**
