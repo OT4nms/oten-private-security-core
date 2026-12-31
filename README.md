@@ -41,7 +41,7 @@ An offline-first Windows desktop security vault built with C++20, Qt 6, libsodiu
 Requirements: Visual Studio 2022 Build Tools (C++ workload), CMake, Qt 6 (MSVC 2022 64-bit at `C:\Qt`), and `vcpkg` (`VCPKG_ROOT` set).
 
 ```powershell
-git clone https://github.com/YOUR_USERNAME/YOUR_REPO.git C:\oten-cpp
+git clone https://github.com/OT4nms/oten-private-security-core.git C:\oten-cpp
 cd C:\oten-cpp
 powershell -ExecutionPolicy Bypass -File .\scripts\setup_oten_windows.ps1
 ## Key Features
