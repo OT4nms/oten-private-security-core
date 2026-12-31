@@ -80,31 +80,3 @@
 | **Master Key Size** | `32` bytes (256-bit) |
 | **Nonce Size** | `12` bytes (96-bit) |
 | **Salt Size** | `16` bytes (128-bit) |
-
----
-
-## Repository Structure
-
-```text
-oten-private-security-core/
-├── oten-cpp/                        # Native Windows C++20 + Qt 6 security suite
-│   ├── CMakeLists.txt
-│   ├── vcpkg.json                   # libsodium & sqlite3 dependencies
-│   ├── include/oten/                # Core manager headers (auth, crypto, vault, backup, recovery, integrity, logger)
-│   ├── src/
-│   │   ├── crypto/crypto_manager.cpp
-│   │   ├── ui/                      # Qt 6 MainWindow & theme.qss
-│   │   └── main.cpp
-│   ├── sql/schema.sql               # Hardened SQLite 3 schema
-│   ├── scripts/
-│   │   ├── setup_oten_windows.ps1   # Automated Windows MSVC/CMake build script
-│   │   ├── register_oten_path.ps1   # Adds `oten` command to user-scope PATH
-│   │   └── oten.cmd                 # Windows launcher wrapper
-│   └── tests/security_tests.cpp     # Native security test suite
-├── src/                             # Companion TypeScript modules & UI views
-│   ├── components/                  # AuthGate, TwoFactorGate, PasswordsNotesViews, CoreViews, SecurityViews, GlobalSearchModal
-│   └── core/                        # crypto, totp, deviceKey, blobStore, personalVault, securityCore, storage, logger
-├── firestore.rules                  # Hardened default-deny Firestore security rules
-├── firebase-blueprint.json          # Firestore schema blueprint
-├── security_spec.md                 # Security invariants & Dirty Dozen TDD payloads
-└── README.md
