@@ -23,12 +23,9 @@
 ---
 
 ## Preview
-
-<p align="center">
-  <img src="assets/dashboard-preview.png" alt="OTen Private Security Core Dashboard Preview" width="100%" />
-</p>
-
 ---
+<img width="1599" height="1027" alt="image" src="https://github.com/user-attachments/assets/1bccc287-3f87-4b6c-b1fc-8cb85dfc0866" />
+
 
 ## How It Works
 
